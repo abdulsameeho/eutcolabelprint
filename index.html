@@ -1,0 +1,840 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EUTCO WAREHOUSE LABEL</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 18px;
+  font-family: "Segoe UI", Arial, sans-serif;
+  background: #f2f4f7;
+  color: #222;
+}
+
+h2, h3 { margin-top: 0; }
+
+.app {
+  max-width: 1250px;
+  margin: auto;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(300px, 1fr) minmax(280px, 0.8fr);
+  gap: 18px;
+}
+
+.panel {
+  background: white;
+  padding: 18px;
+  border-radius: 10px;
+  margin-bottom: 18px;
+  box-shadow: 0 2px 8px #0000000d;
+}
+
+label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  margin: 10px 0 5px;
+}
+
+input, select, button {
+  font: inherit;
+}
+
+input, select {
+  width: 100%;
+  padding: 9px;
+  border: 1px solid #cbd0d8;
+  border-radius: 5px;
+  background: white;
+}
+
+button {
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 5px;
+  background: #1769aa;
+  color: white;
+  cursor: pointer;
+  margin: 4px 3px 4px 0;
+}
+
+button.secondary { background: #596579; }
+button.danger { background: #b43b3b; }
+button.green { background: #21834d; }
+
+button:hover { opacity: .88; }
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.field-editor {
+  border: 1px solid #dce1e8;
+  border-radius: 7px;
+  padding: 12px;
+  margin: 12px 0;
+}
+
+.field-editor h4 { margin: 0 0 8px; }
+
+.field-editor .row {
+  grid-template-columns: 1fr 1fr;
+}
+
+.field-editor .small {
+  font-size: 12px;
+}
+
+.preview-wrap {
+  background: #e8ebef;
+  padding: 18px;
+  border-radius: 8px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  min-height: 280px;
+  overflow: auto;
+}
+
+.label-preview {
+  background: white;
+  color: black;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+  flex-shrink: 0;
+  padding: 4mm;
+  text-align: center;
+}
+
+.preview-field {
+  width: 100%;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  line-height: 1.2;
+}
+
+.label-list {
+  display: grid;
+  gap: 8px;
+}
+
+.label-item {
+  border: 1px solid #dce1e8;
+  padding: 10px;
+  border-radius: 6px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.label-item input {
+  max-width: 75px;
+}
+
+.muted {
+  color: #687386;
+  font-size: 12px;
+}
+
+@media(max-width: 800px) {
+  .layout { grid-template-columns: 1fr; }
+  body { padding: 10px; }
+}
+
+/* Printing */
+#printArea { display: none; }
+
+@media print {
+  @page {
+    margin: 0;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    background: white;
+  }
+
+  body > * { display: none !important; }
+
+  #printArea {
+    display: block !important;
+  }
+
+  .print-label {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+    box-sizing: border-box;
+    padding: 4mm;
+    page-break-after: always;
+    break-after: page;
+    background: white;
+    color: black;
+  }
+
+  .print-label:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+
+  .print-field {
+    width: 100%;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    line-height: 1.2;
+  }
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+  <h2>EUTCO WAREHOUSE LABEL</h2>
+  <p class="muted">Create shipment label</p>
+
+  <div class="layout">
+    <div>
+      <section class="panel">
+        <h3>Choose your label</h3>
+
+        <label>Label size</label>
+        <select id="preset">
+          <option value="100,150">100 × 150 mm</option>
+          <option value="100,120">100 × 120 mm</option>
+          <option value="100,100">100 × 100 mm</option>
+          <option value="58,39">58 × 39 mm</option>
+          <option value="50,30">50 × 30 mm</option>
+          <option value="custom">Custom size</option>
+        </select>
+
+        <div class="row">
+          <div>
+            <label>Width (mm)</label>
+            <input type="number" id="width" value="100" min="10">
+          </div>
+          <div>
+            <label>Height (mm)</label>
+            <input type="number" id="height" value="150" min="10">
+          </div>
+        </div>
+
+        <label>Orientation</label>
+        <select id="orientation">
+          <option value="portrait">Portrait</option>
+          <option value="landscape">Landscape</option>
+        </select>
+
+        <label>Border thickness (mm)</label>
+        <input type="number" id="border" value="1" min="0" max="5" step="0.1">
+
+        <label>Border style</label>
+        <select id="borderStyle">
+          <option value="solid">Solid</option>
+          <option value="dashed">Dashed</option>
+          <option value="dotted">Dotted</option>
+          <option value="none">No border</option>
+        </select>
+      </section>
+
+      <section class="panel">
+        <h3>Label Details</h3>
+        <p class="muted">
+          Enter the details to be added in the label
+        </p>
+
+        <div id="fieldEditors"></div>
+
+        <button class="secondary" onclick="addField()">+ Add more details</button>
+        <button class="danger" onclick="resetFields()">Reset to 3 fields</button>
+      </section>
+
+      <section class="panel">
+        <h3>Choose multiple labels</h3>
+
+        <label>Type for this batch</label>
+        <input id="batchType" value="Pallet"
+          placeholder="Pallet, Loose, Package...">
+
+        <div class="row">
+          <div>
+            <label>Starting package number</label>
+            <input id="startNumber" value="1" type="number" min="0">
+          </div>
+          <div>
+            <label>Ending package number</label>
+            <input id="labelCount" value="26" type="number" min="1" max="500">
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label>Number prefix (optional)</label>
+            <input id="numberPrefix" placeholder="e.g. PLT-">
+          </div>
+          <div>
+            <label>Define Digits</label>
+            <input id="digits" value="1" type="number" min="1" max="8">
+          </div>
+        </div>
+
+        <label>Default copies per label</label>
+        <input id="defaultCopies" type="number" value="1" min="1" max="100">
+
+        <button class="green" onclick="generateLabels()">Generate labels</button>
+        <button class="secondary" onclick="clearLabels()">Clear generated labels</button>
+      </section>
+
+      <section class="panel">
+        <h3>Save Templates</h3>
+
+        <label>Template name</label>
+        <input id="templateName" placeholder="e.g. Standard Pallet Label">
+
+        <button class="green" onclick="saveTemplate()">Save template</button>
+
+        <label>Saved templates</label>
+        <select id="savedTemplates">
+          <option value="">Select a template</option>
+        </select>
+
+        <button onclick="loadTemplate()">Load template</button>
+        <button class="danger" onclick="deleteTemplate()">Delete template</button>
+      </section>
+    </div>
+
+    <div>
+      <section class="panel">
+        <h3>5. Live Preview</h3>
+        <p class="muted">Preview updates as you edit the label.</p>
+
+        <div class="preview-wrap">
+          <div id="preview" class="label-preview"></div>
+        </div>
+
+        <label>Preview label</label>
+        <select id="previewSelect" onchange="renderPreview()">
+          <option value="-1">Template preview</option>
+        </select>
+      </section>
+
+      <section class="panel">
+        <h3>6. Generated Labels</h3>
+        <p class="muted">
+          Change the copies for each label before printing.
+        </p>
+
+        <div id="labelList" class="label-list">
+          <p class="muted">No labels generated yet.</p>
+        </div>
+
+        <button class="green" onclick="printLabels()">Print all labels</button>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div id="printArea"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+let fields = [
+  { text: "TITLE", size: 24, bold: true, align: "center", font: "Arial" },
+  { text: "PALLET", size: 20, bold: true, align: "center", font: "Arial" },
+  { text: "1", size: 36, bold: true, align: "center", font: "Arial" }
+];
+
+let labels = [];
+
+const defaultFields = () => [
+  { text: "TITLE", size: 24, bold: true, align: "center", font: "Arial" },
+  { text: "PALLET", size: 20, bold: true, align: "center", font: "Arial" },
+  { text: "NO", size: 36, bold: true, align: "center", font: "Arial" }
+];
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+}
+
+function renderFieldEditors() {
+  const container = $("fieldEditors");
+  container.innerHTML = "";
+
+  fields.forEach((field, index) => {
+    const editor = document.createElement("div");
+    editor.className = "field-editor";
+
+    editor.innerHTML = `
+      <h4>Text field ${index + 1}</h4>
+
+      <label>Text</label>
+      <input data-prop="text" value="${escapeHTML(field.text)}">
+
+      <div class="row">
+        <div>
+          <label>Font size (pt)</label>
+          <input data-prop="size" type="number" min="4" max="150"
+            value="${field.size}">
+        </div>
+        <div>
+          <label>Font family</label>
+          <select data-prop="font">
+            <option value="Arial">Arial</option>
+            <option value="Segoe UI">Segoe UI</option>
+            <option value="Verdana">Verdana</option>
+            <option value="Tahoma">Tahoma</option>
+            <option value="Georgia">Georgia</option>
+            <option value="Courier New">Courier New</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label>Alignment</label>
+          <select data-prop="align">
+            <option value="left">Left</option>
+            <option value="center">Center</option>
+            <option value="right">Right</option>
+          </select>
+        </div>
+        <div>
+          <label>Bold</label>
+          <select data-prop="bold">
+            <option value="true">Bold</option>
+            <option value="false">Normal</option>
+          </select>
+        </div>
+      </div>
+
+      <button class="danger small remove-field">Remove field</button>
+    `;
+
+    const font = editor.querySelector('[data-prop="font"]');
+    const align = editor.querySelector('[data-prop="align"]');
+    const bold = editor.querySelector('[data-prop="bold"]');
+
+    font.value = field.font || "Arial";
+    align.value = field.align || "center";
+    bold.value = String(field.bold);
+
+    editor.querySelectorAll("[data-prop]").forEach(input => {
+      input.addEventListener("input", () => {
+        const prop = input.dataset.prop;
+        let value = input.value;
+
+        if (prop === "size") value = Math.max(4, Math.min(150, Number(value) || 4));
+        if (prop === "bold") value = value === "true";
+
+        field[prop] = value;
+        renderPreview();
+      });
+    });
+
+    editor.querySelector(".remove-field").onclick = () => {
+      fields.splice(index, 1);
+      renderFieldEditors();
+      renderPreview();
+    };
+
+    container.appendChild(editor);
+  });
+
+  renderPreview();
+}
+
+function addField() {
+  fields.push({
+    text: "New text",
+    size: 18,
+    bold: false,
+    align: "center",
+    font: "Arial"
+  });
+  renderFieldEditors();
+}
+
+function resetFields() {
+  fields = defaultFields();
+  renderFieldEditors();
+}
+
+function getDimensions() {
+  let w = Number($("width").value) || 100;
+  let h = Number($("height").value) || 150;
+
+  if ($("orientation").value === "landscape" && w < h) {
+    [w, h] = [h, w];
+  }
+  if ($("orientation").value === "portrait" && w > h) {
+    [w, h] = [h, w];
+  }
+
+  return { w, h };
+}
+
+function getLabelSettings() {
+  const { w, h } = getDimensions();
+  return {
+    width: w,
+    height: h,
+    border: Math.max(0, Number($("border").value) || 0),
+    borderStyle: $("borderStyle").value
+  };
+}
+
+function applyPreviewSize(element) {
+  const { w, h } = getDimensions();
+  const scale = Math.min(2.4, 260 / Math.max(w, h));
+
+  element.style.width = (w * scale) + "px";
+  element.style.height = (h * scale) + "px";
+  element.style.border =
+    $("borderStyle").value === "none"
+      ? "none"
+      : `${Number($("border").value) * scale}px ${$("borderStyle").value} black`;
+}
+
+function renderFieldHTML(field, print = false) {
+  const size = Math.max(4, Number(field.size) || 18);
+  const div = document.createElement("div");
+  div.className = print ? "print-field" : "preview-field";
+  div.textContent = field.text;
+  div.style.fontSize = size + "pt";
+  div.style.fontWeight = field.bold ? "bold" : "normal";
+  div.style.textAlign = field.align || "center";
+  div.style.fontFamily = field.font || "Arial";
+  return div;
+}
+
+function renderPreview() {
+  const preview = $("preview");
+  preview.innerHTML = "";
+  applyPreviewSize(preview);
+
+  const index = Number($("previewSelect").value);
+  const selected = index >= 0 && labels[index] ? labels[index].fields : fields;
+
+  selected.forEach(field => preview.appendChild(renderFieldHTML(field)));
+}
+
+
+function generateLabels() {
+  const count = Math.max(1, Math.min(500, Number($("labelCount").value) || 1));
+  const start = Number($("startNumber").value) || 0;
+  const digits = Math.max(1, Math.min(8, Number($("digits").value) || 1));
+  const prefix = $("numberPrefix").value;
+  const type = $("batchType").value.trim() || "Pallet";
+  const copies = Math.max(1, Number($("defaultCopies").value) || 1);
+
+  // Automatically identify the pallet number field.
+  // The third field is used by default.
+  let numberFieldIndex = fields.findIndex((field, index) =>
+    /\{\{PALLET\}\}|\{\{NUMBER\}\}/i.test(field.text) ||
+    /pallet number|label number/i.test(field.text)
+  );
+
+  if (numberFieldIndex === -1) {
+    numberFieldIndex = fields.length >= 3 ? 2 : fields.length - 1;
+  }
+
+  if (numberFieldIndex < 0) {
+    alert("Please add a pallet number text field first.");
+    return;
+  }
+
+  for (let i = 0; i < count; i++) {
+    const number = prefix + String(start + i).padStart(digits, "0");
+
+    const newFields = fields.map((field, index) => {
+      let text = field.text.replaceAll("{{TYPE}}", type);
+
+      if (index === numberFieldIndex) {
+        text = text
+          .replaceAll("{{PALLET}}", number)
+          .replaceAll("{{NUMBER}}", number);
+
+        // If the field contains only a manually entered number,
+        // replace it with the generated number.
+        if (!/\{\{PALLET\}\}|\{\{NUMBER\}\}/i.test(field.text)) {
+          text = number;
+        }
+      }
+
+      return { ...field, text };
+    });
+
+    labels.push({
+      fields: newFields,
+      copies: copies
+    });
+  }
+
+  renderLabelList();
+  updatePreviewOptions();
+
+  $("previewSelect").value = String(labels.length - count);
+  renderPreview();
+}
+
+
+function renderLabelList() {
+  const container = $("labelList");
+  container.innerHTML = "";
+
+  if (!labels.length) {
+    container.innerHTML = '<p class="muted">No labels generated yet.</p>';
+    return;
+  }
+
+  labels.forEach((label, index) => {
+    const name = label.fields.map(f => f.text).join(" / ");
+    const item = document.createElement("div");
+    item.className = "label-item";
+
+    const info = document.createElement("div");
+    info.style.flex = "1";
+    info.textContent = `Label ${index + 1}: ${name}`;
+
+    const copyInput = document.createElement("input");
+    copyInput.type = "number";
+    copyInput.min = "1";
+    copyInput.max = "100";
+    copyInput.value = label.copies;
+    copyInput.title = "Copies for this label";
+    copyInput.onchange = () => {
+      label.copies = Math.max(1, Math.min(100, Number(copyInput.value) || 1));
+      copyInput.value = label.copies;
+    };
+
+    const editButton = document.createElement("button");
+    editButton.textContent = "Preview";
+    editButton.onclick = () => {
+      $("previewSelect").value = String(index);
+      renderPreview();
+    };
+
+    const deleteButton = document.createElement("button");
+    deleteButton.className = "danger";
+    deleteButton.textContent = "Delete";
+    deleteButton.onclick = () => {
+      labels.splice(index, 1);
+      renderLabelList();
+      updatePreviewOptions();
+      renderPreview();
+    };
+
+    item.append(info, copyInput, editButton, deleteButton);
+    container.appendChild(item);
+  });
+}
+
+function updatePreviewOptions() {
+  const select = $("previewSelect");
+  const previous = select.value;
+
+  select.innerHTML = '<option value="-1">Template preview</option>';
+
+  labels.forEach((label, index) => {
+    const option = document.createElement("option");
+    option.value = index;
+    option.textContent = `Label ${index + 1}: ${label.fields.map(f => f.text).join(" / ")}`;
+    select.appendChild(option);
+  });
+
+  if (previous !== "-1" && labels[Number(previous)]) {
+    select.value = previous;
+  } else {
+    select.value = "-1";
+  }
+}
+
+function clearLabels() {
+  if (!confirm("Clear all generated labels?")) return;
+  labels = [];
+  renderLabelList();
+  updatePreviewOptions();
+  renderPreview();
+}
+
+function printLabels() {
+  if (!labels.length) {
+    alert("Please generate labels first.");
+    return;
+  }
+
+  const settings = getLabelSettings();
+  const area = $("printArea");
+  area.innerHTML = "";
+
+  labels.forEach(label => {
+    for (let c = 0; c < label.copies; c++) {
+      const sheet = document.createElement("div");
+      sheet.className = "print-label";
+      sheet.style.width = settings.width + "mm";
+      sheet.style.height = settings.height + "mm";
+      sheet.style.border = settings.borderStyle === "none"
+        ? "none"
+        : `${settings.border}mm ${settings.borderStyle} black`;
+
+      label.fields.forEach(field => {
+        sheet.appendChild(renderFieldHTML(field, true));
+      });
+
+      area.appendChild(sheet);
+    }
+  });
+
+  const pageStyle = document.createElement("style");
+  pageStyle.id = "dynamicPageStyle";
+  pageStyle.textContent =
+    `@media print { @page { size: ${settings.width}mm ${settings.height}mm; margin: 0; } }`;
+  document.head.appendChild(pageStyle);
+
+  window.print();
+
+  setTimeout(() => pageStyle.remove(), 1500);
+}
+
+function getTemplateData() {
+  return {
+    fields,
+    settings: {
+      preset: $("preset").value,
+      width: $("width").value,
+      height: $("height").value,
+      orientation: $("orientation").value,
+      border: $("border").value,
+      borderStyle: $("borderStyle").value
+    },
+    batch: {
+      type: $("batchType").value,
+      start: $("startNumber").value,
+      count: $("labelCount").value,
+      prefix: $("numberPrefix").value,
+      digits: $("digits").value,
+      copies: $("defaultCopies").value
+    }
+  };
+}
+
+function applyTemplate(data) {
+  fields = JSON.parse(JSON.stringify(data.fields || defaultFields()));
+
+  const s = data.settings || {};
+  $("preset").value = s.preset || "100,150";
+  $("width").value = s.width || 100;
+  $("height").value = s.height || 150;
+  $("orientation").value = s.orientation || "portrait";
+  $("border").value = s.border ?? 1;
+  $("borderStyle").value = s.borderStyle || "solid";
+
+  const b = data.batch || {};
+  $("batchType").value = b.type || "Pallet";
+  $("startNumber").value = b.start || 1;
+  $("labelCount").value = b.count || 30;
+  $("numberPrefix").value = b.prefix || "";
+  $("digits").value = b.digits || 1;
+  $("defaultCopies").value = b.copies || 1;
+
+  renderFieldEditors();
+}
+
+function saveTemplate() {
+  const name = $("templateName").value.trim();
+  if (!name) {
+    alert("Enter a template name.");
+    return;
+  }
+
+  const templates = JSON.parse(localStorage.getItem("warehouseTemplates") || "{}");
+  templates[name] = getTemplateData();
+  localStorage.setItem("warehouseTemplates", JSON.stringify(templates));
+  refreshTemplates();
+  alert("Template saved.");
+}
+
+function refreshTemplates() {
+  const templates = JSON.parse(localStorage.getItem("warehouseTemplates") || "{}");
+  const select = $("savedTemplates");
+  select.innerHTML = '<option value="">Select a template</option>';
+
+  Object.keys(templates).sort().forEach(name => {
+    const option = document.createElement("option");
+    option.value = name;
+    option.textContent = name;
+    select.appendChild(option);
+  });
+}
+
+function loadTemplate() {
+  const name = $("savedTemplates").value;
+  if (!name) return alert("Select a template first.");
+
+  const templates = JSON.parse(localStorage.getItem("warehouseTemplates") || "{}");
+  if (!templates[name]) return alert("Template not found.");
+
+  applyTemplate(templates[name]);
+  alert("Template loaded.");
+}
+
+function deleteTemplate() {
+  const name = $("savedTemplates").value;
+  if (!name) return alert("Select a template first.");
+  if (!confirm(`Delete template "${name}"?`)) return;
+
+  const templates = JSON.parse(localStorage.getItem("warehouseTemplates") || "{}");
+  delete templates[name];
+  localStorage.setItem("warehouseTemplates", JSON.stringify(templates));
+  refreshTemplates();
+}
+
+$("preset").addEventListener("change", () => {
+  const value = $("preset").value;
+  if (value !== "custom") {
+    const [w, h] = value.split(",");
+    $("width").value = w;
+    $("height").value = h;
+  }
+  renderPreview();
+});
+
+["width", "height", "orientation", "border", "borderStyle"].forEach(id => {
+  $(id).addEventListener("input", renderPreview);
+  $(id).addEventListener("change", renderPreview);
+});
+
+$("width").addEventListener("input", () => $("preset").value = "custom");
+$("height").addEventListener("input", () => $("preset").value = "custom");
+
+renderFieldEditors();
+refreshTemplates();
+renderLabelList();
+renderPreview();
+</script>
+</body>
+</html>
